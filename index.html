@@ -55,6 +55,10 @@ h2{font:800 20px/1.2 Manrope,Inter,sans-serif;margin:0 0 14px;letter-spacing:-.0
 .qr p{margin:0;color:var(--soft);font-size:15px}
 .qr p b{color:var(--ink);display:block;font-weight:600;margin-bottom:4px}
 .foot{margin-top:18px;font-size:13px;color:var(--soft)}
+.toast{position:absolute;left:50%;top:56px;transform:translateX(-50%);max-width:calc(100% - 28px);width:max-content;background:rgba(11,19,32,.92);border:1px solid var(--cyan);color:var(--ink);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.4;text-align:center}
+.toast.warn{border-color:var(--amber);color:var(--amber)}
+.alt{margin:8px 2px 0;font-size:14px;color:var(--soft)}
+.alt a{color:var(--cyan)}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
 </head>
@@ -69,7 +73,7 @@ h2{font:800 20px/1.2 Manrope,Inter,sans-serif;margin:0 0 14px;letter-spacing:-.0
       <div class="stage">
         <model-viewer id="mv" src="hologram.glb"
           alt="Голографическая модель района в Гулу: собор-якорь, дуга пути и дом-цель на спутниковом снимке"
-          ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto" ar-placement="floor"
+          ar ar-modes="scene-viewer webxr quick-look" ar-scale="auto" ar-placement="floor"
           camera-controls touch-action="pan-y" interaction-prompt="none"
           auto-rotate auto-rotate-delay="0" rotation-per-second="10deg"
           autoplay shadow-intensity="1" shadow-softness="0.9" exposure="1.05"
@@ -82,8 +86,10 @@ h2{font:800 20px/1.2 Manrope,Inter,sans-serif;margin:0 0 14px;letter-spacing:-.0
           </button>
         </model-viewer>
         <div class="hint">Крути пальцем · щипок — масштаб</div>
+        <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
       </div>
       <p class="status" id="status">Загружаю модель…</p>
+      <p class="alt" id="altAr" hidden>Не открылось? <a id="svLink" href="#">Открыть в Google Scene Viewer</a> — там тоже есть кнопка «Посмотреть у себя».</p>
     </section>
 
     <aside>
@@ -141,8 +147,48 @@ h2{font:800 20px/1.2 Manrope,Inter,sans-serif;margin:0 0 14px;letter-spacing:-.0
     const why = e.detail && e.detail.sourceError ? String(e.detail.sourceError.message || e.detail.sourceError).slice(0, 120) : '';
     setStatus('Не удалось загрузить модель. Обнови страницу.' + (why ? ' (' + why + ')' : ''), 'warn');
   });
+  const toast = document.getElementById('toast');
+  let toastTimer = 0;
+  const say = (text, warn, ms) => {
+    toast.textContent = text; toast.className = 'toast' + (warn ? ' warn' : ''); toast.hidden = false;
+    clearTimeout(toastTimer); if (ms) toastTimer = setTimeout(() => { toast.hidden = true; }, ms);
+  };
+  const ua = navigator.userAgent;
+  const isAndroid = /Android/i.test(ua);
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const inApp = /Telegram|FBAN|FBAV|Instagram|Line\/|VK|wv\)/i.test(ua);
+  const glbUrl = new URL('hologram.glb', location.href).href;
+  const pageUrl = location.href.split('#')[0];
+
+  if (isAndroid) {
+    const sv = 'intent://arvr.google.com/scene-viewer/1.0?file=' + encodeURIComponent(glbUrl) +
+      '&mode=ar_preferred&title=' + encodeURIComponent('Голограмма: Гулу') +
+      '#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;' +
+      'S.browser_fallback_url=' + encodeURIComponent(pageUrl + '#sv-failed') + ';end;';
+    document.getElementById('svLink').href = sv;
+    document.getElementById('altAr').hidden = false;
+  }
+  if (/model-viewer-no-ar-fallback|sv-failed/.test(location.hash)) {
+    say('AR-приложение не открыло модель. Проверь в Play Маркете «Сервисы Google Play для AR» и приложение Google, затем попробуй ещё раз.', true, 12000);
+    history.replaceState(null, '', pageUrl);
+  }
+  if (inApp) setStatus('Похоже, страница открыта во встроенном браузере приложения — AR там не работает. Открой её в Chrome (Android) или Safari (iPhone).', 'warn');
+
+  let started = false;
+  document.getElementById('arBtn').addEventListener('click', () => {
+    started = false;
+    say(isIOS ? 'Готовлю модель для AR Quick Look…' : 'Запускаю AR…', false, 6000);
+    setTimeout(() => {
+      if (!started && document.visibilityState === 'visible') {
+        say('AR не открылся. ' + (isAndroid ? 'Попробуй ссылку «Открыть в Google Scene Viewer» под моделью.' : 'Открой страницу в Safari.'), true, 10000);
+      }
+    }, 5000);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') started = true; });
   mv.addEventListener('ar-status', (e) => {
-    if (e.detail.status === 'failed') setStatus('AR не запустился в этом окне. Открой ссылку напрямую в Chrome (Android) или Safari (iPhone).', 'warn');
+    const s = e.detail.status;
+    if (s === 'session-started' || s === 'object-placed') { started = true; toast.hidden = true; }
+    if (s === 'failed') say('AR не запустился (' + (isAndroid ? 'WebXR/Scene Viewer' : 'Quick Look') + '). ' + (isAndroid ? 'Попробуй ссылку «Открыть в Google Scene Viewer» под моделью.' : 'Открой страницу в Safari.'), true, 10000);
   });
   setTimeout(() => { if (!customElements.get('model-viewer')) setStatus('3D-просмотрщик не загрузился. Проверь интернет и обнови страницу.', 'warn'); }, 12000);
 }
