@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Голограмма Гулу</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* VOICE everyday classroom tool, opened on a phone after scanning a QR on a slide
+   IDEA a hologram projector console: the model sits on its deck, controls are the console strip
+   PICTURE the live 3D hologram (model-viewer) with the AR launch button on it
+   COLOUR night navy ground, holo cyan, anchor amber, white target — same as the hologram and the deck
+   TYPE Manrope 800 + Inter, JetBrains Mono for coordinates
+   LAYOUT laptop: viewer ~62% left at full height, side panel right (legend, how-to, QR);
+          phone: title, viewer 66svh, AR button on it, legend, steps */
+:root{color-scheme:dark;--bg:#0b1320;--deck:#101c2e;--line:#22344d;--ink:#eef6f7;--soft:#a7bccb;--cyan:#7ef2de;--amber:#f2b33d;--white:#f2fffb}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:clamp(16px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font:800 clamp(28px,4.2vw,44px)/1.05 Manrope,Inter,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.sub{color:var(--soft);margin:0 0 18px;font-size:16px}
+.sub b{color:var(--ink);font-weight:600}
+.grid{display:grid;gap:22px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:start}}
+.stage{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 50% 105%,#12324a 0%,#0d1a2b 45%,#0b1320 100%)}
+model-viewer{display:block;width:100%;height:66svh;min-height:360px;max-height:760px;--poster-color:transparent;background:transparent}
+@media(min-width:900px){model-viewer{height:min(78svh,720px)}}
+.bar{position:absolute;left:0;right:0;top:0;height:3px;background:rgba(126,242,222,.15)}
+.bar i{display:block;height:100%;background:var(--cyan);transform-origin:left;transform:scaleX(0);transition:transform .2s}
+.hint{position:absolute;left:14px;top:14px;font-size:13px;color:var(--soft);background:rgba(11,19,32,.72);border:1px solid var(--line);border-radius:999px;padding:6px 12px;pointer-events:none}
+.arbtn{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;border:0;border-radius:999px;padding:14px 22px;min-height:48px;font:600 16px Inter,sans-serif;color:#06221d;background:var(--cyan);box-shadow:0 0 0 1px rgba(126,242,222,.4),0 0 28px rgba(126,242,222,.45);cursor:pointer;white-space:nowrap}
+.arbtn:hover{background:#a3f7e9}
+.arbtn:focus-visible{outline:3px solid var(--white);outline-offset:3px}
+.arbtn svg{width:22px;height:22px}
+.status{margin:12px 2px 0;font-size:14px;color:var(--soft)}
+.status.ok{color:var(--cyan)}
+.status.warn{color:var(--amber)}
+.panel{background:var(--deck);border:1px solid var(--line);border-radius:18px;padding:20px 20px 22px}
+.panel+.panel{margin-top:16px}
+h2{font:800 20px/1.2 Manrope,Inter,sans-serif;margin:0 0 14px;letter-spacing:-.01em}
+.legend{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.legend li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:start}
+.sw{width:28px;height:28px;display:grid;place-items:center}
+.legend b{display:block;font-weight:600}
+.legend span{color:var(--soft);font-size:15px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px;color:var(--cyan);overflow-wrap:anywhere}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;color:var(--ink)}
+.steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 14px Inter,sans-serif;color:var(--cyan);border:1px solid var(--cyan)}
+.qr{display:none}
+@media(min-width:900px){.qr{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;align-items:center}}
+.qr img{width:132px;height:132px;border-radius:10px;background:#f2f5fa;padding:6px}
+.qr p{margin:0;color:var(--soft);font-size:15px}
+.qr p b{color:var(--ink);display:block;font-weight:600;margin-bottom:4px}
+.foot{margin-top:18px;font-size:13px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>Голограмма: от якоря к цели</h1>
+  <p class="sub">Гулу, Уганда · <b>St Joseph’s Cathedral</b> → синяя крыша в ≈ 9 минутах пешком</p>
+
+  <div class="grid">
+    <section>
+      <div class="stage">
+        <model-viewer id="mv" src="hologram.glb"
+          alt="Голографическая модель района в Гулу: собор-якорь, дуга пути и дом-цель на спутниковом снимке"
+          ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto" ar-placement="floor"
+          camera-controls touch-action="pan-y" interaction-prompt="none"
+          auto-rotate auto-rotate-delay="0" rotation-per-second="10deg"
+          autoplay shadow-intensity="1" shadow-softness="0.9" exposure="1.05"
+          environment-image="neutral" camera-orbit="25deg 60deg 96%" field-of-view="30deg"
+          min-camera-orbit="auto 10deg auto" max-camera-orbit="auto 85deg 1.4m">
+          <div class="bar" slot="progress-bar"><i id="barFill"></i></div>
+          <button class="arbtn" slot="ar-button" id="arBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>
+            Поставить на стол · AR
+          </button>
+        </model-viewer>
+        <div class="hint">Крути пальцем · щипок — масштаб</div>
+      </div>
+      <p class="status" id="status">Загружаю модель…</p>
+    </section>
+
+    <aside>
+      <div class="panel">
+        <h2>Что на модели</h2>
+        <ul class="legend">
+          <li><span class="sw"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1 19 11 11 21 3 11z" fill="#f2b33d"/></svg></span>
+            <div><b>Якорь — St Joseph’s Cathedral</b><span>Публичный объект, подписан на картах. С него начинается сужение зоны.</span></div></li>
+          <li><span class="sw"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="7" r="5" fill="#f2fffb"/><rect x="10" y="11" width="2" height="10" fill="#f2fffb"/></svg></span>
+            <div><b>Цель — синяя крыша</b><span class="mono">2.764617, 32.264108</span></div></li>
+          <li><span class="sw"><svg width="26" height="14" viewBox="0 0 26 14" aria-hidden="true"><path d="M2 12C8 1 18 1 24 12" fill="none" stroke="#f2b33d" stroke-width="2.5" stroke-dasharray="4 3"/></svg></span>
+            <div><b>Связь — ≈ 9 минут пешком</b><span>Время ходьбы из легенды превращается в радиус поиска вокруг якоря.</span></div></li>
+          <li><span class="sw"><svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true"><rect x="1" y="3" width="22" height="14" rx="2" fill="none" stroke="#7ef2de" stroke-width="2"/><path d="M1 8h22M8 3v14" stroke="#7ef2de" stroke-width="1" opacity=".6"/></svg></span>
+            <div><b>Плита — спутниковый снимок</b><span>Главная дорога Juba Rd и кластер крыш: синяя, тёмно-синяя, оранжевая.</span></div></li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <h2>Как поставить на стол</h2>
+        <ol class="steps">
+          <li>Нажми «Поставить на стол · AR» под моделью.</li>
+          <li>Медленно поведи телефоном над столом, пока камера не найдёт поверхность.</li>
+          <li>Тапни по столу. Голограмму можно обойти, двумя пальцами — повернуть и изменить размер.</li>
+        </ol>
+      </div>
+
+      <div class="panel qr" id="qrPanel">
+        <img src="qr.png" alt="QR-код со ссылкой на эту страницу">
+        <p><b>Открой на телефоне</b>AR работает на смартфоне: Android — Chrome, iPhone — Safari.</p>
+      </div>
+
+      <p class="foot">Снимок: Google Maps. Учебный разбор CTF «Потерянный в Политехе», персонаж вымышлен.</p>
+    </aside>
+  </div>
+</div>
+
+<script>
+{
+  const mv = document.getElementById('mv');
+  const fill = document.getElementById('barFill');
+  const status = document.getElementById('status');
+  const qr = document.getElementById('qrPanel');
+  const setStatus = (text, cls) => { status.textContent = text; status.className = 'status' + (cls ? ' ' + cls : ''); };
+  qr.querySelector('img').addEventListener('error', () => { qr.hidden = true; });
+  mv.addEventListener('progress', (e) => {
+    const p = e.detail.totalProgress;
+    fill.style.transform = 'scaleX(' + p + ')';
+    if (p >= 1) setTimeout(() => { fill.parentElement.hidden = true; }, 400);
+  });
+  mv.addEventListener('load', () => {
+    if (mv.canActivateAR) setStatus('AR доступен: нажми кнопку на модели.', 'ok');
+    else setStatus('На этом устройстве AR недоступен — модель можно крутить здесь. Для AR открой страницу на телефоне.', 'warn');
+  });
+  mv.addEventListener('error', (e) => {
+    const why = e.detail && e.detail.sourceError ? String(e.detail.sourceError.message || e.detail.sourceError).slice(0, 120) : '';
+    setStatus('Не удалось загрузить модель. Обнови страницу.' + (why ? ' (' + why + ')' : ''), 'warn');
+  });
+  mv.addEventListener('ar-status', (e) => {
+    if (e.detail.status === 'failed') setStatus('AR не запустился в этом окне. Открой ссылку напрямую в Chrome (Android) или Safari (iPhone).', 'warn');
+  });
+  setTimeout(() => { if (!customElements.get('model-viewer')) setStatus('3D-просмотрщик не загрузился. Проверь интернет и обнови страницу.', 'warn'); }, 12000);
+}
+</script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+
+</body>
+</html>
