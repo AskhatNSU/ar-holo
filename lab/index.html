@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Лаба — Pivoting · Privesc</title>
+<meta name="description" content="Учебный стенд: доступ по SSH на один IP, повышение привилегий, пивот во внутренний сегмент. Red Team, ENU.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b1320;--deck:#101c2e;--deck2:#0e1a2a;--line:#22344d;--ink:#eef6f7;--soft:#a7bccb;--dim:#7c94a8;--cyan:#7ef2de;--amber:#f2b33d;--white:#f2fffb;--red:#ff8d7a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1120px;margin:0 auto;padding-block:clamp(18px,3vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin:0 0 10px;font-weight:600}
+.kicker::before{content:"";width:22px;height:2px;background:var(--cyan)}
+h1{font:800 clamp(30px,5.2vw,52px)/1.03 Manrope,Inter,sans-serif;letter-spacing:-.025em;margin:0 0 10px}
+.lead{color:var(--soft);font-size:clamp(16px,2vw,19px);margin:0 0 26px;max-width:62ch}
+.lead b{color:var(--ink);font-weight:600}
+h2{font:800 22px/1.2 Manrope,Inter,sans-serif;letter-spacing:-.01em;margin:0 0 16px}
+.grid{display:grid;gap:18px}
+@media(min-width:860px){.cols{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}}
+.card{background:var(--deck);border:1px solid var(--line);border-radius:18px;padding:22px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+
+/* entry IP */
+.entry{background:linear-gradient(140deg,#13233a,#0e1a2b);border:1px solid #2c466a;border-radius:18px;padding:22px 24px;display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center;justify-content:space-between}
+.entry .lab{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 6px}
+.ip{font:700 clamp(28px,5vw,40px)/1 "JetBrains Mono",monospace;color:var(--white);letter-spacing:.01em}
+.pill{display:inline-flex;align-items:center;gap:8px;background:rgba(126,242,222,.1);border:1px solid rgba(126,242,222,.35);color:var(--cyan);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;white-space:nowrap}
+.cmd{margin-top:14px;background:#081120;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-family:"JetBrains Mono",monospace;font-size:14px;color:var(--ink);display:flex;align-items:center;gap:10px;overflow-x:auto}
+.cmd .p{color:var(--cyan)}
+.note{color:var(--dim);font-size:13px;margin:10px 2px 0}
+
+/* scheme */
+.scheme{width:100%;height:auto;display:block;border-radius:14px;background:var(--deck2);border:1px solid var(--line)}
+.caption{color:var(--dim);font-size:13px;margin:12px 2px 0}
+
+/* goal chain */
+.chain{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.chain li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
+.chain .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 14px Inter,sans-serif;color:#06221d;background:var(--cyan)}
+.chain b{font-weight:600}
+.chain span{color:var(--soft);font-size:14.5px;display:block}
+
+/* flags */
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+td .tag{display:inline-block;font:700 12px "JetBrains Mono",monospace;color:#06221d;background:var(--amber);border-radius:6px;padding:2px 7px}
+.flagfmt{font-family:"JetBrains Mono",monospace;color:var(--cyan)}
+
+/* AR block */
+.ar{background:radial-gradient(130% 120% at 85% 0%,#163a4f 0%,#0e1c2d 55%);border:1px solid #2c466a;border-radius:18px;padding:22px;display:grid;gap:18px}
+@media(min-width:560px){.ar{grid-template-columns:150px 1fr;align-items:center}}
+.ar img{width:150px;height:150px;border-radius:12px;background:#fff;padding:8px;justify-self:center}
+.ar h2{margin:0 0 6px}
+.ar p{margin:0 0 14px;color:var(--soft);font-size:15px}
+.arbtn{display:inline-flex;align-items:center;gap:9px;background:var(--cyan);color:#06221d;text-decoration:none;font-weight:600;border-radius:999px;padding:12px 20px;min-height:46px;box-shadow:0 0 24px rgba(126,242,222,.35)}
+.arbtn:hover{background:#a3f7e9}
+.arbtn svg{width:20px;height:20px}
+
+/* roe */
+.roe{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.roe li{display:grid;grid-template-columns:20px 1fr;gap:10px;color:var(--soft);font-size:14.5px}
+.roe svg{width:18px;height:18px;margin-top:3px;flex:none}
+.sec{margin-top:18px}
+.foot{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+.foot b{color:var(--soft)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="kicker">Red Team · ENU · лабораторная</p>
+  <h1>Pivoting + Privilege Escalation</h1>
+  <p class="lead">Модель <b>assumed breach</b>: вам выдали низкопривилегированный SSH-доступ на пограничный узел. Задача — пройти всю цепочку: <b>доступ → root на периметре → пивот во внутренний сегмент → root внутри</b> и собрать четыре флага.</p>
+
+  <!-- entry -->
+  <div class="entry sec">
+    <div>
+      <p class="lab">Точка входа — один IP</p>
+      <div class="ip">34.7.31.185</div>
+      <div class="cmd"><span class="p">kali@you:~$</span><span>ssh student<b>NN</b>@34.7.31.185</span></div>
+      <p class="note">NN — ваш номер (01–20). Пароль выдаёт преподаватель. Подключение со своей Kali, свой интернет (в т.ч. мобильный) — годится.</p>
+    </div>
+    <span class="pill">● стенд запущен</span>
+  </div>
+
+  <div class="grid cols sec" style="margin-top:18px">
+    <!-- scheme -->
+    <div class="card">
+      <h2>Схема сети</h2>
+      <svg class="scheme" viewBox="0 0 640 300" role="img" aria-label="Атакующий через один IP заходит на КОРПУС 1 в DMZ, оттуда пивотит на КОРПУС 2 во внутреннем сегменте">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f2b33d"/></marker>
+          <marker id="aw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9fb4c6"/></marker>
+        </defs>
+        <!-- attacker -->
+        <rect x="18" y="116" width="118" height="68" rx="9" fill="#0e1a2b" stroke="#2c466a"/>
+        <text x="77" y="142" text-anchor="middle" fill="#eef6f7" font-family="Inter" font-size="14" font-weight="600">Атакующий</text>
+        <text x="77" y="161" text-anchor="middle" fill="#7c94a8" font-family="Inter" font-size="11">ваша Kali</text>
+        <text x="77" y="175" text-anchor="middle" fill="#7c94a8" font-family="Inter" font-size="11">любой интернет · NAT</text>
+        <!-- link attacker -> edge -->
+        <line x1="136" y1="150" x2="214" y2="150" stroke="#9fb4c6" stroke-width="2.5" marker-end="url(#aw)"/>
+        <text x="175" y="140" text-anchor="middle" fill="#cfe0ee" font-family="JetBrains Mono" font-size="10.5">SSH :22</text>
+        <!-- DMZ zone -->
+        <rect x="220" y="40" width="176" height="232" rx="12" fill="rgba(242,179,61,.05)" stroke="rgba(242,179,61,.4)" stroke-dasharray="5 4"/>
+        <text x="308" y="60" text-anchor="middle" fill="#f2b33d" font-family="Inter" font-size="11" font-weight="600" letter-spacing="1">DMZ · 10.10.1.0/24</text>
+        <!-- edge building -->
+        <rect x="250" y="78" width="116" height="176" rx="7" fill="#1a1407" stroke="#f2b33d" stroke-width="1.5"/>
+        <text x="308" y="100" text-anchor="middle" fill="#f2b33d" font-family="Manrope,Inter" font-size="14" font-weight="700">КОРПУС 1</text>
+        <line x1="262" y1="110" x2="354" y2="110" stroke="#5a4a22" stroke-width="1"/>
+        <text x="308" y="128" text-anchor="middle" fill="#8a97a6" font-family="Inter" font-size="10">3 этаж</text>
+        <text x="308" y="150" text-anchor="middle" fill="#8a97a6" font-family="Inter" font-size="10">2 этаж</text>
+        <rect x="258" y="162" width="100" height="82" rx="5" fill="rgba(242,179,61,.16)" stroke="#f2b33d" stroke-width="1.2"/>
+        <text x="308" y="182" text-anchor="middle" fill="#f2b33d" font-family="Inter" font-size="10.5" font-weight="600">1 этаж · СЕРВЕР</text>
+        <text x="308" y="202" text-anchor="middle" fill="#f2fffb" font-family="JetBrains Mono" font-size="12" font-weight="700">34.7.31.185</text>
+        <text x="308" y="221" text-anchor="middle" fill="#cdb886" font-family="Inter" font-size="9.5">публичный · SSH</text>
+        <text x="308" y="236" text-anchor="middle" fill="#cdb886" font-family="Inter" font-size="9.5">точка входа</text>
+        <!-- pivot link -->
+        <line x1="366" y1="190" x2="452" y2="190" stroke="#f2b33d" stroke-width="2.5" marker-end="url(#ar)"/>
+        <text x="409" y="180" text-anchor="middle" fill="#f2b33d" font-family="Inter" font-size="10.5" font-weight="600">пивот</text>
+        <text x="409" y="205" text-anchor="middle" fill="#7c94a8" font-family="JetBrains Mono" font-size="9">ssh -D · proxychains</text>
+        <!-- internal zone -->
+        <rect x="458" y="40" width="166" height="232" rx="12" fill="rgba(126,242,222,.05)" stroke="rgba(126,242,222,.4)" stroke-dasharray="5 4"/>
+        <text x="541" y="60" text-anchor="middle" fill="#7ef2de" font-family="Inter" font-size="11" font-weight="600" letter-spacing="1">INTERNAL · 10.10.2.0/24</text>
+        <!-- internal building -->
+        <rect x="486" y="78" width="110" height="176" rx="7" fill="#06201c" stroke="#7ef2de" stroke-width="1.5"/>
+        <text x="541" y="100" text-anchor="middle" fill="#7ef2de" font-family="Manrope,Inter" font-size="14" font-weight="700">КОРПУС 2</text>
+        <line x1="498" y1="110" x2="584" y2="110" stroke="#235049" stroke-width="1"/>
+        <text x="541" y="127" text-anchor="middle" fill="#8a97a6" font-family="Inter" font-size="10">4 этаж</text>
+        <rect x="494" y="134" width="94" height="72" rx="5" fill="rgba(126,242,222,.14)" stroke="#7ef2de" stroke-width="1.2"/>
+        <text x="541" y="152" text-anchor="middle" fill="#7ef2de" font-family="Inter" font-size="10.5" font-weight="600">3 этаж · СЕРВЕР</text>
+        <text x="541" y="171" text-anchor="middle" fill="#f2fffb" font-family="JetBrains Mono" font-size="12" font-weight="700">10.10.2.10</text>
+        <text x="541" y="186" text-anchor="middle" fill="#8fd8cb" font-family="Inter" font-size="9">изолирован</text>
+        <text x="541" y="199" text-anchor="middle" fill="#8fd8cb" font-family="Inter" font-size="9">без внешнего IP</text>
+        <text x="541" y="226" text-anchor="middle" fill="#8a97a6" font-family="Inter" font-size="10">2 этаж</text>
+        <text x="541" y="244" text-anchor="middle" fill="#8a97a6" font-family="Inter" font-size="10">1 этаж</text>
+      </svg>
+      <p class="caption">До КОРПУСА 2 из интернета не достучаться — у него нет внешнего IP. Единственный путь внутрь — через КОРПУС 1.</p>
+    </div>
+
+    <!-- goal chain -->
+    <div class="card">
+      <h2>Что сделать</h2>
+      <ul class="chain">
+        <li><span class="n">1</span><div><b>Доступ</b><span>Зайти по SSH своим аккаунтом, осмотреться.</span></div></li>
+        <li><span class="n">2</span><div><b>Privesc на КОРПУС 1</b><span>Найти вектор, подняться до root, забрать лут.</span></div></li>
+        <li><span class="n">3</span><div><b>Пивот</b><span>Прокинуть трафик через edge во внутренний сегмент.</span></div></li>
+        <li><span class="n">4</span><div><b>Заход на КОРПУС 2</b><span>Credential reuse — тем, что нашли на edge.</span></div></li>
+        <li><span class="n">5</span><div><b>Privesc на КОРПУС 2</b><span>Другой вектор, root внутри — финал.</span></div></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- flags -->
+  <div class="card sec" style="margin-top:18px">
+    <h2>Флаги <span class="flagfmt" style="font-size:16px">ENU{…}</span></h2>
+    <table>
+      <thead><tr><th>#</th><th>Где</th><th>Что доказывает</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tag">1</span></td><td>КОРПУС 1 — после входа</td><td>получен доступ (foothold)</td></tr>
+        <tr><td><span class="tag">2</span></td><td>КОРПУС 1 — только root</td><td>локальный privesc на периметре</td></tr>
+        <tr><td><span class="tag">3</span></td><td>КОРПУС 2 — пользователь</td><td>пивот + заход во внутренний сегмент</td></tr>
+        <tr><td><span class="tag">4</span></td><td>КОРПУС 2 — только root</td><td>privesc внутри (финал)</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Для зачёта этапа: строка флага + команда, которой его получили + скрин <span class="mono">id</span>/<span class="mono">hostname</span>. Важно показать вектор, а не только строку.</p>
+  </div>
+
+  <!-- AR -->
+  <div class="ar sec" style="margin-top:18px">
+    <img src="qr-ar.png" alt="QR-код: открыть 3D-схему стенда в AR на телефоне">
+    <div>
+      <h2>Схема в 3D · дополненная реальность</h2>
+      <p>Наведи камеру телефона на QR — откроется интерактивная модель стенда. Её можно покрутить и поставить в AR прямо на стол: два корпуса, сервера на этажах и путь пивота между ними.</p>
+      <a class="arbtn" href="ar/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>
+        Открыть 3D-схему
+      </a>
+    </div>
+  </div>
+
+  <!-- ROE -->
+  <div class="card sec" style="margin-top:18px">
+    <h2>Правила (ROE)</h2>
+    <ul class="roe">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="#7ef2de" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><div>Атакуем только выданный IP и то, что за ним. Остального в проекте не касаемся.</div></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="#f2b33d" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><div>Стенд общий — работаете параллельно с другими. Не удаляйте чужие файлы, не меняйте пароль root, не роняйте сервисы специально.</div></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="#7ef2de" stroke-width="2" stroke-linecap="round"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 8v4l3 2"/></svg><div>Вы за NAT: reverse shell не долетит. Работаем forward-туннелями — подключаетесь наружу сами.</div></li>
+    </ul>
+  </div>
+
+  <p class="foot"><b>Подготовка команды к соревнованиям Red Team.</b> Полная методичка с прохождением по этапам — у преподавателя. IP и внутренние адреса — демонстрационные для текущего запуска стенда.</p>
+
+</div>
+</body>
+</html>
