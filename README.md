@@ -1,3 +1,3 @@
-# pentest.ctflab.dev
+# ar-holo
 
-Страница задачи по пентесту (pivot + privesc) и 3D/AR-схема стенда.
+Decommissioned. Контент снят, поддомен pentest.ctflab.dev отключён.
